@@ -15,9 +15,9 @@ Generated from a clean checkout. Re-run the commands to reproduce.
 | --- | ---: | --- |
 | `test_auth.py` | 15 | register, login, `/me`, forged and expired tokens, no self-assigned admin |
 | `test_security.py` | 3 | scrypt hashing: salted, verify, malformed hashes |
-| `test_events.py` | 28 | create/update/delete, admin-only access, unique codes, validation, add-seats |
-| `test_event_search.py` | 17 | text/category/date/price filters, AND logic, wildcard escaping, bad ranges |
-| `test_booking.py` | 21 | booking, price snapshot, validation, sold out, past events, no overselling |
+| `test_events.py` | 30 | create/update/delete, admin-only access, unique codes, validation, add-seats |
+| `test_event_search.py` | 13 | text/category/date/price filters, AND logic, wildcard escaping, bad ranges |
+| `test_booking.py` | 19 | booking, price snapshot, validation, sold out, past events, no overselling |
 | `test_cancellation.py` | 7 | owner-only, before start only, seats restored once, no double cancel |
 | `test_seed.py` | 3 | admin bootstrap, idempotent demo data, seeding off |
 | `test_health.py` | 1 | harness smoke test |
