@@ -1,0 +1,22 @@
+# Optional: a PostgreSQL database for people who don't want the default SQLite file.
+#   docker compose up -d
+#   export DATABASE_URL=postgresql+psycopg://ticket:ticket@localhost:5432/ticket_booking
+#   pip install -r backend/requirements-postgres.txt
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ticket
+      POSTGRES_PASSWORD: ticket
+      POSTGRES_DB: ticket_booking
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticket -d ticket_booking"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

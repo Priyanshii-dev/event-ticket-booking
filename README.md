@@ -1,0 +1,190 @@
+# Admit: Event Ticket Booking System
+
+A full-stack ticketing app built for the Incubyte TDD kata. People browse upcoming events, search and filter
+them, choose how many tickets to book, and manage their bookings. Admins create, edit and delete events and add
+seats.
+
+* **Backend:** FastAPI, SQLAlchemy 2, Pydantic 2, JWT auth. SQLite by default, PostgreSQL supported.
+* **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS 4, TanStack Query, React Router, **Zod** validation.
+* **Tests:** 91 backend tests (96% coverage) and 49 frontend tests. Backend written test-first.
+
+> Screenshots: add yours under `docs/screenshots/` and link them here before submitting (see the checklist at the end).
+
+## Quick start
+
+You need **Python 3.11+** and **Node 22.12+** (`nvm use` reads `.nvmrc`). Nothing else: the default database is a
+SQLite file created on first run.
+
+### 1. Backend (terminal 1)
+
+macOS / Linux / Git Bash:
+
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+uvicorn app.main:create_app --factory --reload
+```
+
+Windows PowerShell:
+
+```powershell
+cd backend
+py -3 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+uvicorn app.main:create_app --factory --reload
+```
+
+The API runs on http://127.0.0.1:8000 (interactive docs at `/docs`). On first start it creates the tables, an
+admin account and ten demo events.
+
+### 2. Frontend (terminal 2)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. In development Vite forwards `/api` to the backend, so there is no CORS setup.
+
+### Accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@example.com` | `Admin@12345` |
+| User | register on the sign-up page | your choice (8+ characters) |
+
+The admin comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. **Change them (and `JWT_SECRET`) for any real deployment.**
+Registration can only ever create regular users.
+
+### Configuration (all optional)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | SQLite file in `backend/` | e.g. `postgresql+psycopg://ticket:ticket@localhost:5432/ticket_booking` |
+| `JWT_SECRET` | dev-only value | signing key, use 32+ random characters in production |
+| `ACCESS_TOKEN_MINUTES` | `720` | token lifetime |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | allowed browser origins |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | see above | bootstrap admin (skipped if either is empty) |
+| `SEED_DEMO_DATA` | `true` | insert demo events when the table is empty |
+| `VITE_API_URL` (frontend) | empty | API origin for a deployed build |
+
+PostgreSQL: `docker compose up -d`, `pip install -r backend/requirements-postgres.txt`, then set `DATABASE_URL`.
+
+## Running the tests
+
+```bash
+cd backend  && pytest                                  # 91 tests + coverage table
+cd frontend && npm test && npm run lint && npm run build
+```
+
+See [`docs/test-report.md`](docs/test-report.md) for the results.
+
+## API
+
+All endpoints except register and login need `Authorization: Bearer <token>`. Errors are always
+`{"detail": "human readable message"}` (validation errors also carry an `errors` list).
+
+| Method | Path | Who | Notes |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | public | returns token and user |
+| POST | `/api/auth/login` | public | returns token and user |
+| GET | `/api/auth/me` | user | current user |
+| POST | `/api/events` | admin | create; code must be unique |
+| GET | `/api/events` | user | upcoming events, soonest first |
+| GET | `/api/events/search` | user | `q` (name, venue or code), `category`, `date_from`, `date_to`, `min_price`, `max_price`, `upcoming_only` |
+| PUT | `/api/events/{id}` | admin | partial update; seats change via add-seats |
+| DELETE | `/api/events/{id}` | admin | also removes its bookings |
+| POST | `/api/events/{id}/book` | user | `{"tickets": 2}` |
+| POST | `/api/events/{id}/add-seats` | admin | `{"seats": 50}` |
+| GET | `/api/bookings/me` | user | newest first, includes cancelled |
+| POST | `/api/bookings/{id}/cancel` | owner | before the event starts |
+
+## How the business rules are enforced
+
+| Rule | Where |
+| --- | --- |
+| Unique event code | normalised to upper case; checked in `EventService` and backed by a DB unique index (race-safe) |
+| Ticket count is a whole number, at least 1, at most the seats left | `StrictInt` rejects `1.5`, `"2"`, `true`; the service rejects too many with a message naming the seats left; seats never change on a rejected request |
+| No overselling | `UPDATE events SET seats = seats - n WHERE seats >= n`; two simultaneous bookings cannot both win the last seats |
+| No booking past events | checked in `BookingService.book` |
+| Booking record | user, event, tickets, **unit price at booking time**, total, `booked_at`, status |
+| Cancellation | owner only (403 otherwise), only before the start, status flips with a conditional UPDATE so seats return exactly once, never twice |
+
+Status codes: `422` malformed input, `409` the request is valid but the current state forbids it (sold out, too
+many tickets, past event, duplicate code, already cancelled), `403` wrong person, `404` unknown id.
+
+## Project structure
+
+Backend is organised **by module**; frontend **by feature**.
+
+```
+backend/app/
+  core/            config, database, security, errors, clock (shared by every module)
+  modules/
+    auth/          models, schemas, service, dependencies, router
+    events/        models, schemas, service, dependencies, router
+    bookings/      models, schemas, service, dependencies, router
+  seed.py          first-run admin and demo events
+backend/tests/     one file per behaviour area, fixtures in conftest.py
+
+frontend/src/
+  app/             router, providers, layout
+  features/
+    auth/          schemas (Zod), api, provider, guards, pages
+    events/        schemas (Zod), api, hooks, ticket card, filters, page
+    bookings/      schemas (Zod), api, hooks, booking dialog, ticket, page
+    admin/         event form, add seats, delete, page
+  shared/          api client, hooks (useZodForm), toast, ui components, lib
+  styles/global.css  design tokens + component classes
+```
+
+Design choices worth knowing:
+
+* **Thin routers, fat services.** Routers translate HTTP; services hold the rules and are the unit of testing.
+* **Zod at both edges.** Every API response is parsed with a Zod schema before the UI sees it, and every form
+  (login, register, event, seats, filters, ticket count) is validated by one reusable `useZodForm` hook.
+* **One design system.** `global.css` owns colours, type, buttons, inputs, dialogs and the ticket component;
+  React components only compose those classes.
+* **The UI idea:** events are paper tickets with a perforated stub, and bookings are the stub with a barcode.
+  Confirming a booking tears the stub away; cancelled bookings are stamped.
+
+Trade-offs I would revisit with more time: Alembic migrations instead of `create_all`; refresh tokens; rate
+limiting on login; a soft-delete or refund flow instead of cascading event deletion; end-to-end browser tests.
+
+## My AI Usage
+
+> Edit this section so it reflects what *you* did and learned. It is read in the interview.
+
+**Tools:** Claude (Anthropic).
+
+**How I used it:**
+* Analysed the kata PDF and listed the business rules before writing any code.
+* Generated the backend test suite first, ran it to see it fail, then generated the implementation until it passed
+  (the red/green commit pairs in the history).
+* Generated the React feature code, the Zod schemas, the design system CSS and the frontend tests.
+* Chose the toolchain versions by querying npm and PyPI, then ran the linters, type-checker, test suites and a
+  production build to confirm everything works.
+
+**What I reviewed and changed myself:** _fill in: e.g. the status-code choices, the atomic seat updates, naming._
+
+**Reflection:** _fill in your own words: where AI saved time, where it needed correcting, what you would do differently._
+
+Every commit that used AI carries a `Co-authored-by: Claude` trailer. The full chat export is in `prompts/`.
+
+## Deployment
+
+The frontend is a static build (`npm run build`, SPA rewrite already in `frontend/vercel.json`) that needs
+`VITE_API_URL` pointing at the API. The API runs anywhere Python does:
+`uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT`, with `DATABASE_URL`, `JWT_SECRET`,
+`CORS_ORIGINS`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` set.
+
+## Submission checklist
+
+- [ ] Add screenshots to `docs/screenshots/` and link them above
+- [ ] Fill in the "My AI Usage" blanks
+- [ ] Put the unedited AI chat export in `prompts/`
+- [ ] Rewrite the commit author to your own name and email (see the note that came with this project)
+- [ ] Optional: deploy and add the live URL here
