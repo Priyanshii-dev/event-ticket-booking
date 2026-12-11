@@ -2,11 +2,11 @@
 
 from dataclasses import replace
 
-from app.seed import seed_database
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.main import create_app
+from app.seed import seed_database
 
 SEEDING = Settings(
     database_url="sqlite://",
