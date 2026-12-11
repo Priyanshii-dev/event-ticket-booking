@@ -11,6 +11,9 @@ addopts = "-ra --cov=app --cov-report=term-missing"
 [tool.coverage.run]
 branch = true
 
+[tool.coverage.report]
+fail_under = 100  # CI fails if any line or branch loses coverage
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
