@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------------------------------
+   Design tokens. Every colour, font and radius in the app comes from here.
+   Concept: paper tickets on a lavender box-office counter, with one ink colour for all text.
+   ------------------------------------------------------------------------------------------ */
+@theme {
+  --font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Segoe UI", system-ui, sans-serif;
+
+  --color-paper: #efedff;
+  --color-card: #ffffff;
+  --color-ink: #16123a;
+  --color-muted: #5e5a84;
+  --color-line: #d9d5f5;
+
+  --color-ultraviolet: #5b3df5;
+  --color-ultraviolet-deep: #4527d4;
+  --color-flamingo: #ff5c8a;
+  --color-marquee: #ffd23f;
+  --color-mint: #12b896;
+  --color-tangerine: #ff8a3d;
+  --color-sky: #2fa8ff;
+  --color-danger: #d92d4b;
+
+  --radius-ticket: 1.25rem;
+  --shadow-lift: 0 1px 1px rgb(22 18 58 / 0.08), 0 12px 20px rgb(22 18 58 / 0.09);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 90;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ultraviolet);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-marquee);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  /* ---- Buttons ---- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
+      transition-[background-color,transform,opacity] duration-150 select-none cursor-pointer
+      active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0;
+  }
+  .btn-primary { @apply bg-ultraviolet text-white hover:bg-ultraviolet-deep; }
+  .btn-secondary { @apply bg-card text-ink ring-1 ring-inset ring-line hover:bg-paper; }
+  .btn-ghost { @apply bg-transparent text-ink hover:bg-ink/8; }
+  .btn-danger { @apply bg-danger text-white hover:brightness-90; }
+  .btn-sm { @apply px-3 py-1.5 text-xs; }
+  .btn-block { @apply w-full; }
+
+  /* ---- Forms ---- */
+  .label { @apply mb-1.5 block text-sm font-semibold; }
+  .input {
+    @apply w-full rounded-xl bg-card px-3.5 py-2.5 text-sm text-ink ring-1 ring-inset ring-line
+      placeholder:text-muted/70 transition-shadow;
+  }
+  .input[aria-invalid="true"] { @apply ring-2 ring-danger; }
+  .field-error { @apply mt-1.5 text-sm font-medium text-danger; }
+  .hint { @apply mt-1.5 text-xs text-muted; }
+
+  /* ---- Surfaces ---- */
+  .panel { @apply rounded-2xl bg-card p-5 shadow-lift sm:p-6; }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-sm font-medium
+      ring-1 ring-inset ring-line transition-colors cursor-pointer hover:bg-paper;
+  }
+  .chip[aria-pressed="true"] { @apply bg-ink text-white ring-ink; }
+
+  /* ---- Dialog ---- */
+  .modal {
+    @apply m-auto w-[min(32rem,calc(100vw-1.5rem))] rounded-2xl bg-card p-0 text-ink shadow-2xl;
+  }
+  .modal::backdrop {
+    background: rgb(22 18 58 / 0.55);
+    backdrop-filter: blur(3px);
+  }
+
+  /* ---- Toasts ---- */
+  .toast { @apply rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-lift; }
+  .toast[data-variant="error"] { @apply bg-danger; }
+  .toast[data-variant="success"] { @apply bg-mint text-ink; }
+
+  /* ---- Loading ---- */
+  .skeleton {
+    @apply rounded-2xl bg-ink/8;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  /* ---- The ticket: the one memorable element ---------------------------------------------
+     A card whose edge is notched where the stub tears off. The notch is a mask, so the
+     perforation works on any background; the shadow lives on the shell because masks clip it. */
+  .ticket-shell {
+    filter: drop-shadow(0 1px 1px rgb(22 18 58 / 0.08)) drop-shadow(0 12px 20px rgb(22 18 58 / 0.09));
+  }
+  .ticket {
+    --notch: 0.85rem;
+    --stub-size: 6.25rem;
+    --cut: calc(100% - var(--stub-size));
+    display: grid;
+    grid-template-rows: 1fr var(--stub-size);
+    overflow: hidden;
+    border-radius: var(--radius-ticket);
+    background: var(--color-card);
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 var(--cut), #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--cut), #0000 98%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 var(--cut), #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% var(--cut), #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+  .ticket-stub {
+    background: color-mix(in oklab, var(--stub-color, var(--color-ultraviolet)) 34%, white);
+    border-top: 2px dashed rgb(22 18 58 / 0.28);
+  }
+  @media (min-width: 40rem) {
+    .ticket:not([data-layout="stacked"]) {
+      --stub-size: 12.5rem;
+      grid-template-rows: none;
+      grid-template-columns: 1fr var(--stub-size);
+      -webkit-mask:
+        radial-gradient(circle var(--notch) at var(--cut) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle var(--notch) at var(--cut) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+      mask:
+        radial-gradient(circle var(--notch) at var(--cut) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle var(--notch) at var(--cut) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+    }
+    .ticket:not([data-layout="stacked"]) .ticket-stub {
+      border-top: 0;
+      border-left: 2px dashed rgb(22 18 58 / 0.28);
+    }
+  }
+  .ticket[data-state="off"] .ticket-stub { background: #e4e2ef; }
+  .ticket[data-state="void"] { filter: grayscale(1); opacity: 0.75; }
+
+  .barcode {
+    height: 2.25rem;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--color-ink) 0 2px, transparent 2px 4px,
+      var(--color-ink) 4px 5px, transparent 5px 9px,
+      var(--color-ink) 9px 12px, transparent 12px 14px
+    );
+  }
+  .stamp {
+    @apply rounded-md border-2 border-danger px-2 py-0.5 font-display text-sm font-extrabold tracking-wide text-danger;
+    transform: rotate(-8deg);
+  }
+
+  /* Played once when a booking is confirmed: the stub tears away from the ticket. */
+  .tear-away { animation: tear 0.9s 0.25s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
+}
+
+@keyframes pulse { 50% { opacity: 0.45; } }
+@keyframes tear {
+  0% { transform: none; opacity: 1; }
+  100% { transform: translate(0.75rem, 0.6rem) rotate(4deg); opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
