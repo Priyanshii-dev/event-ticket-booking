@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from app.core.clock import utcnow
-from app.models import Category
+from app.modules.events.models import Category
 
 
 @pytest.fixture

@@ -1,41 +1,23 @@
-"""FastAPI dependencies: database session, settings, services and the current user."""
+"""Auth dependencies: the service, the logged-in user and the admin guard."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.orm import Session
 
-from app.core.config import Settings
+from app.core.dependencies import DbSession, SettingsDep
 from app.core.errors import ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
-from app.models import Role, User
-from app.services.auth import AuthService
+from app.modules.auth.models import Role, User
+from app.modules.auth.service import AuthService
 
 _bearer = HTTPBearer(auto_error=False)
 
 
-def get_settings(request: Request) -> Settings:
-    return request.app.state.settings
-
-
-def get_db(request: Request) -> Iterator[Session]:
-    with request.app.state.session_factory() as session:
-        yield session
-
-
-SettingsDep = Annotated[Settings, Depends(get_settings)]
-DbSession = Annotated[Session, Depends(get_db)]
-
-
 def get_auth_service(db: DbSession, settings: SettingsDep) -> AuthService:
     return AuthService(db, settings)
-
-
-AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
 def get_current_user(
@@ -56,5 +38,6 @@ def require_admin(user: Annotated[User, Depends(get_current_user)]) -> User:
     return user
 
 
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 AdminUser = Annotated[User, Depends(require_admin)]

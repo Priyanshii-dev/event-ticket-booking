@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, status
 
-from app.api.deps import AuthServiceDep, CurrentUser
-from app.schemas import LoginRequest, RegisterRequest, TokenOut, UserOut
+from app.modules.auth.dependencies import AuthServiceDep, CurrentUser
+from app.modules.auth.models import User
+from app.modules.auth.schemas import LoginRequest, RegisterRequest, TokenOut, UserOut
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-def _token_response(service: AuthServiceDep, user) -> TokenOut:
+def _token_response(service: AuthServiceDep, user: User) -> TokenOut:
     return TokenOut(access_token=service.issue_token(user), user=UserOut.model_validate(user))
 
 

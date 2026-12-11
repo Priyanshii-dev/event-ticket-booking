@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.errors import ConflictError, UnauthorizedError
 from app.core.security import create_access_token, hash_password, verify_password
-from app.models import Role, User
-from app.schemas import LoginRequest, RegisterRequest
+from app.modules.auth.models import Role, User
+from app.modules.auth.schemas import LoginRequest, RegisterRequest
 
 # Verified against when the email is unknown, so "no such user" and "wrong password"
 # take the same time and cannot be told apart.

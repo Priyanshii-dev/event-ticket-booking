@@ -1,25 +1,19 @@
-"""Pydantic request/response models (the public API contract)."""
+"""Auth request/response contracts."""
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints
+from pydantic import BaseModel, EmailStr, StringConstraints
 
-from app.models import Role
+from app.core.schemas import ORMModel
+from app.modules.auth.models import Role
 
-CleanText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
-
-
-class ORMModel(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-
-# --- Auth ---------------------------------------------------------------------------------
+CleanName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
 
 
 class RegisterRequest(BaseModel):
-    name: CleanText
+    name: CleanName
     email: EmailStr
     password: Annotated[str, StringConstraints(min_length=8, max_length=128)]
 

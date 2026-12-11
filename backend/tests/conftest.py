@@ -12,7 +12,8 @@ from app.core.clock import utcnow
 from app.core.config import Settings
 from app.core.security import create_access_token, hash_password
 from app.main import create_app
-from app.models import Category, Event, Role, User
+from app.modules.auth.models import Role, User
+from app.modules.events.models import Category, Event
 
 TEST_SETTINGS = Settings(
     database_url="sqlite://",
