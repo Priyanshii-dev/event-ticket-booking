@@ -1,0 +1,34 @@
+import { useDeleteEvent, type EventItem } from "@/features/events";
+import { Button, Modal } from "@/shared/components/ui";
+import { useToast } from "@/shared/toast/useToast";
+
+export function DeleteEventModal({ event, onClose }: { event: EventItem; onClose: () => void }) {
+  const { notify } = useToast();
+  const deleteEvent = useDeleteEvent();
+
+  const confirm = async () => {
+    try {
+      await deleteEvent.mutateAsync(event.id);
+      notify(`${event.name} was deleted.`, "success");
+      onClose();
+    } catch (failure) {
+      notify(failure instanceof Error ? failure.message : "Couldn't delete the event.", "error");
+    }
+  };
+
+  return (
+    <Modal open title="Delete this event?" onClose={onClose}>
+      <p className="text-muted">
+        <strong className="text-ink">{event.name}</strong> and every booking made for it will be permanently removed.
+      </p>
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <Button variant="secondary" onClick={onClose}>
+          Keep event
+        </Button>
+        <Button variant="danger" onClick={confirm} loading={deleteEvent.isPending}>
+          Delete event
+        </Button>
+      </div>
+    </Modal>
+  );
+}
