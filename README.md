@@ -6,7 +6,7 @@ seats.
 
 * **Backend:** FastAPI, SQLAlchemy 2, Pydantic 2, JWT auth. SQLite by default, PostgreSQL supported.
 * **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS 4, TanStack Query, React Router, **Zod** validation.
-* **Tests:** 91 backend tests (96% coverage) and 49 frontend tests. Backend written test-first.
+* **Tests:** 115 backend tests and 135 frontend tests, **both at 100% line and branch coverage**, enforced by the test commands. Backend written test-first.
 
 > Screenshots: add yours under `docs/screenshots/` and link them here before submitting (see the checklist at the end).
 
@@ -76,8 +76,8 @@ PostgreSQL: `docker compose up -d`, `pip install -r backend/requirements-postgre
 ## Running the tests
 
 ```bash
-cd backend  && pytest                                  # 91 tests + coverage table
-cd frontend && npm test && npm run lint && npm run build
+cd backend  && pytest                                  # 115 tests, fails below 100% coverage
+cd frontend && npm run test:coverage && npm run lint && npm run build   # 135 tests, fails below 100%
 ```
 
 See [`docs/test-report.md`](docs/test-report.md) for the results.

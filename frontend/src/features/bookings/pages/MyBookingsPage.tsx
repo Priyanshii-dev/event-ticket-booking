@@ -6,6 +6,7 @@ import { useToast } from "@/shared/toast/useToast";
 import { BookingTicket } from "../components/BookingTicket";
 import { useCancelBooking, useMyBookings } from "../hooks/useBookings";
 import type { Booking } from "../schemas";
+import { getErrorMessage } from "@/shared/lib/errors";
 
 export function MyBookingsPage() {
   const { notify } = useToast();
@@ -13,13 +14,12 @@ export function MyBookingsPage() {
   const cancelBooking = useCancelBooking();
   const [pendingCancel, setPendingCancel] = useState<Booking | null>(null);
 
-  const confirmCancel = async () => {
-    if (!pendingCancel) return;
+  const confirmCancel = async (booking: Booking) => {
     try {
-      await cancelBooking.mutateAsync(pendingCancel.id);
-      notify(`Cancelled. ${pluralise(pendingCancel.tickets, "seat")} went back on sale.`, "success");
+      await cancelBooking.mutateAsync(booking.id);
+      notify(`Cancelled. ${pluralise(booking.tickets, "seat")} went back on sale.`, "success");
     } catch (failure) {
-      notify(failure instanceof Error ? failure.message : "Couldn't cancel the booking.", "error");
+      notify(getErrorMessage(failure, "Couldn't cancel the booking."), "error");
     } finally {
       setPendingCancel(null);
     }
@@ -94,7 +94,7 @@ export function MyBookingsPage() {
             <Button variant="secondary" onClick={() => setPendingCancel(null)}>
               Keep booking
             </Button>
-            <Button variant="danger" onClick={confirmCancel} loading={cancelBooking.isPending}>
+            <Button variant="danger" onClick={() => confirmCancel(pendingCancel)} loading={cancelBooking.isPending}>
               Cancel booking
             </Button>
           </div>

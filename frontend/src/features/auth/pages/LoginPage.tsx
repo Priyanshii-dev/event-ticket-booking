@@ -5,6 +5,7 @@ import { useZodForm } from "@/shared/hooks/useZodForm";
 import { AuthShell } from "../components/AuthShell";
 import { useAuth } from "../hooks/useAuth";
 import { loginSchema } from "../schemas";
+import { getErrorMessage } from "@/shared/lib/errors";
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -24,7 +25,7 @@ export function LoginPage() {
       await login(data);
       navigate(destination, { replace: true });
     } catch (failure) {
-      setSubmitError(failure instanceof Error ? failure.message : "Couldn't log you in.");
+      setSubmitError(getErrorMessage(failure, "Couldn't log you in."));
     } finally {
       setSubmitting(false);
     }

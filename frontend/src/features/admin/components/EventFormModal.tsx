@@ -13,6 +13,7 @@ import { Button, Input, Modal, Select } from "@/shared/components/ui";
 import { useZodForm } from "@/shared/hooks/useZodForm";
 import { toDateTimeLocal } from "@/shared/lib/format";
 import { useToast } from "@/shared/toast/useToast";
+import { getErrorMessage } from "@/shared/lib/errors";
 
 interface EventFormModalProps {
   /** Pass an event to edit it; omit to create a new one. */
@@ -48,13 +49,14 @@ export function EventFormModal({ event, onClose }: EventFormModalProps) {
     try {
       if (isCreateData(data)) {
         await createEvent.mutateAsync(data);
-      } else if (event) {
-        await updateEvent.mutateAsync({ id: event.id, data });
+      } else {
+        // Only the edit form produces data without seats, so `event` is defined here.
+        await updateEvent.mutateAsync({ id: event!.id, data });
       }
       notify(isEditing ? "Event updated." : "Event created.", "success");
       onClose();
     } catch (failure) {
-      setSubmitError(failure instanceof Error ? failure.message : "Couldn't save the event.");
+      setSubmitError(getErrorMessage(failure, "Couldn't save the event."));
     }
   });
 

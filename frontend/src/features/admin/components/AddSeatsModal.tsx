@@ -4,6 +4,7 @@ import { Button, Input, Modal } from "@/shared/components/ui";
 import { useZodForm } from "@/shared/hooks/useZodForm";
 import { pluralise } from "@/shared/lib/format";
 import { useToast } from "@/shared/toast/useToast";
+import { getErrorMessage } from "@/shared/lib/errors";
 
 export function AddSeatsModal({ event, onClose }: { event: EventItem; onClose: () => void }) {
   const { notify } = useToast();
@@ -18,7 +19,7 @@ export function AddSeatsModal({ event, onClose }: { event: EventItem; onClose: (
       notify(`Added ${pluralise(seats, "seat")} to ${event.name}.`, "success");
       onClose();
     } catch (failure) {
-      setSubmitError(failure instanceof Error ? failure.message : "Couldn't add seats.");
+      setSubmitError(getErrorMessage(failure, "Couldn't add seats."));
     }
   });
 

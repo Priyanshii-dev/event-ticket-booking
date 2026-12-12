@@ -8,6 +8,7 @@ import { useToast } from "@/shared/toast/useToast";
 import { useBookEvent } from "../hooks/useBookings";
 import { ticketCountSchema, type Booking } from "../schemas";
 import { BookingTicket } from "./BookingTicket";
+import { getErrorMessage } from "@/shared/lib/errors";
 
 interface BookingModalProps {
   event: EventItem;
@@ -34,7 +35,7 @@ export function BookingModal({ event, onClose }: BookingModalProps) {
     try {
       setConfirmed(await bookEvent.mutateAsync({ eventId: event.id, tickets: check.data }));
     } catch (failure) {
-      const message = failure instanceof Error ? failure.message : "Booking failed. Please try again.";
+      const message = getErrorMessage(failure, "Booking failed. Please try again.");
       setError(message);
       notify(message, "error");
     }

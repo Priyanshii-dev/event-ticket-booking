@@ -5,6 +5,7 @@ import { useZodForm } from "@/shared/hooks/useZodForm";
 import { AuthShell } from "../components/AuthShell";
 import { useAuth } from "../hooks/useAuth";
 import { registerSchema } from "../schemas";
+import { getErrorMessage } from "@/shared/lib/errors";
 
 export function RegisterPage() {
   const { user, register } = useAuth();
@@ -27,7 +28,7 @@ export function RegisterPage() {
       await register(data);
       navigate("/", { replace: true });
     } catch (failure) {
-      setSubmitError(failure instanceof Error ? failure.message : "Couldn't create your account.");
+      setSubmitError(getErrorMessage(failure, "Couldn't create your account."));
     } finally {
       setSubmitting(false);
     }

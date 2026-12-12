@@ -1,28 +1,20 @@
 import { useState, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
 import { AuthProvider } from "@/features/auth";
-import { ApiError } from "@/shared/api/client";
 import { ToastProvider } from "@/shared/toast/ToastProvider";
+import { createQueryClient } from "./queryClient";
 
-const MAX_RETRIES = 2;
+interface ProvidersProps {
+  children: ReactNode;
+  /** Tests pass their own client; the app creates one. */
+  queryClient?: QueryClient;
+}
 
-const createQueryClient = () =>
-  new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 30_000,
-        // Retrying a 4xx never helps; only retry network and server failures.
-        retry: (failureCount, error) =>
-          !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < MAX_RETRIES,
-      },
-    },
-  });
-
-export function Providers({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(createQueryClient);
+export function Providers({ children, queryClient }: ProvidersProps) {
+  const [ownClient] = useState(createQueryClient);
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient ?? ownClient}>
       <BrowserRouter>
         <ToastProvider>
           <AuthProvider>{children}</AuthProvider>

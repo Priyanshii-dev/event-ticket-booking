@@ -1,6 +1,7 @@
 import { useDeleteEvent, type EventItem } from "@/features/events";
 import { Button, Modal } from "@/shared/components/ui";
 import { useToast } from "@/shared/toast/useToast";
+import { getErrorMessage } from "@/shared/lib/errors";
 
 export function DeleteEventModal({ event, onClose }: { event: EventItem; onClose: () => void }) {
   const { notify } = useToast();
@@ -12,7 +13,7 @@ export function DeleteEventModal({ event, onClose }: { event: EventItem; onClose
       notify(`${event.name} was deleted.`, "success");
       onClose();
     } catch (failure) {
-      notify(failure instanceof Error ? failure.message : "Couldn't delete the event.", "error");
+      notify(getErrorMessage(failure, "Couldn't delete the event."), "error");
     }
   };
 
