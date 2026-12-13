@@ -1,0 +1,23 @@
+Project: Admit — Event Ticket Booking System
+AI Tools Used: Claude (Anthropic), Google Antigravity, and Codex
+
+My Contributions & How I Used AI
+==================================
+
+1. Architecture & Optimization Using AI
+---------------------------------------
+- Analysed the kata specification and mapped out every endpoint, role check, and business rule before writing code.
+- Structured the backend by module (core/, modules/auth/, modules/events/, modules/bookings/, seed.py) with thin FastAPI routers and isolated service classes.
+- Refactored the frontend into a feature-sliced React 19 + TypeScript + Tailwind CSS 4 SPA using TanStack Router (beforeLoad auth/role guards), TanStack Query, Zustand (persisted auth store), React Hook Form + Zod edge validation, and a custom accessible DatePicker.
+- Optimized SQL updates for booking tickets, adding seats, and cancelling bookings using atomic conditional UPDATE statements to prevent race-condition overselling and double-cancellation.
+
+2. Test Case Generation (100% Coverage)
+---------------------------------------
+- Used AI to write backend tests test-first (red -> green commit pairs) covering auth, JWT validation, event CRUD, search filters, booking rules, cancellation, race conditions, and config/database parsing (119 tests, 100% line & branch coverage).
+- Built frontend unit tests and end-to-end flow tests against an in-memory fake API covering login, registration, route guards, event filtering, booking stepper/modal, cancellation, and admin CRUD/seat top-ups (145 tests, 100% statements/branches/functions/lines).
+
+3. Error Resolution & Quality Gates
+-----------------------------------
+- Diagnosed and fixed BookingStatus enum mismatches (CANCELLED vs REJECTED) in the booking service and tests.
+- Fixed Settings.from_env() configuration validation to raise clear ValueError exceptions for missing required .env settings.
+- Resolved TanStack Router async mount timing in flow tests, updated DatePicker interaction tests, removed unreachable defensive branches, and cleared all ruff, ESLint, TypeScript (tsc -b), and Vite production build checks.

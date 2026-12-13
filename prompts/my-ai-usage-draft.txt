@@ -1,0 +1,64 @@
+MY AI USAGE  (draft for README.md - edit so every line is TRUE for you, then delete this header)
+=========================================================================================
+
+Tool used
+---------
+Claude (Anthropic), in the claude.ai chat interface. Every commit made with its help carries a
+"Co-authored-by: Claude" trailer. The complete, unedited chat export is in the prompts/ folder.
+
+How I used it, and what I decided
+---------------------------------
+1. Requirements first. I gave Claude the kata PDF and Incubyte's FAQ and asked it to read the FAQ first, then
+   the task, and analyse both before building anything.
+
+2. I set the engineering direction. I asked for:
+   - the latest stable versions of every dependency (not old ones);
+   - one global CSS file plus shared global functions and reusable components;
+   - hooks used properly, one consistent code pattern, and no new helper functions where none were needed;
+   - Zod for validation;
+   - a feature-wise folder structure on the frontend and a module-wise structure on the backend
+     (I made this call part-way through, so the backend was restructured with a dedicated refactor commit);
+   - a project that installs and runs without errors on any machine, not just mine.
+
+3. Test-driven backend. Claude wrote the backend tests first; we ran them to see them fail, then it wrote the
+   implementation until they passed. The red/green commit pairs in git log show this for auth, events,
+   bookings and seed data.
+
+4. I pushed on quality, and that changed the result.
+   - I asked for the tests to pass fully at 100%, not "mostly". Backend coverage went from 96% to 100%
+     (115 tests) and the frontend from about 21% to 100% (136 tests); both test commands now fail below 100%.
+   - I questioned the UI. Claude took real screenshots, agreed it looked generic, found concrete flaws
+     (grey shadows in the ticket notches, uneven card heights, stretched booking stubs) and redesigned it.
+
+5. Deployment. I asked how to deploy and followed the steps for Vercel (frontend) and Render + PostgreSQL
+   (backend). [Edit: say what you actually did, and the live URL if you deployed.]
+
+What AI wrote vs. what I did
+----------------------------
+- AI wrote: most of the code, the tests, the design system and the documentation drafts.
+- I did: [FILL IN, ONLY WHAT IS TRUE. Examples: ran the project locally on Windows/macOS; read and understood
+  each module; chose the status codes; tried the booking, cancel and admin flows by hand; found bugs or UI
+  problems; changed names, copy or styling; deployed the app.]
+
+Where AI needed correcting or checking
+--------------------------------------
+- The newest TypeScript release is not yet supported by the linting tooling, so the project uses TypeScript 6.
+- The first UI was visually generic; it only improved once real screenshots were reviewed.
+- Some defensive code paths could never run (found while reaching 100% coverage) and were removed.
+- Race conditions (two people booking the last seats, double-cancel) are protected by conditional SQL updates,
+  and each guard has a test that stages the collision on purpose.
+- Not yet verified: the app against a real PostgreSQL database.  [Edit if you have since tested it.]
+
+Reflection
+----------
+[FILL IN, in your own words. Where did AI save you time? Where did you have to step in? What would you do
+differently? What did you learn about testing, architecture or working with AI?]
+
+Be ready to explain in the interview
+------------------------------------
+- Why seats are changed with "UPDATE ... WHERE seats_available >= n" instead of read-then-write.
+- Why ticket counts use strict integers (rejects 1.5, "2", true) and why 422 vs 409 are used.
+- Why the booking stores the unit price at the time of purchase.
+- Why only the owner can cancel, and only before the event starts.
+- How Zod is used at both edges: every API response and every form.
+- The module-wise backend and feature-wise frontend structure, and the 100% coverage gate.
