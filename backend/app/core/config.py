@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -49,7 +50,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
-        env = dotenv_values(ENV_FILE)
+        env: dict[str, str | None] = {**os.environ, **dotenv_values(ENV_FILE)}
         jwt_secret = _require(env, "JWT_SECRET")
         database_url = _normalise_database_url(_require(env, "DATABASE_URL"))
         jwt_algorithm = _require(env, "JWT_ALGORITHM")
