@@ -89,6 +89,10 @@
       placeholder:text-muted/70 transition-shadow;
   }
   .input[aria-invalid="true"] { @apply ring-2 ring-danger; }
+  .input::-ms-reveal,
+  .input::-ms-clear {
+    display: none;
+  }
   .field-error { @apply mt-1.5 text-sm font-medium text-danger; }
   .hint { @apply mt-1.5 text-xs text-muted; }
   /* ---- Surfaces ---- */
