@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { eventFiltersSchema, type EventFilterInput } from "../schemas";
+import { eventFiltersSchema } from "../events.schema";
+import type { EventFilterInput } from "../events.types";
 
 export const EMPTY_FILTERS: EventFilterInput = {
   q: "",

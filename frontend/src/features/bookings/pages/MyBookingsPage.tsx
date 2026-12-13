@@ -1,43 +1,40 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { Link } from "@tanstack/react-router";
 import { Button, EmptyState, Modal, Spinner } from "@/shared/components/ui";
-import { formatEventDate, hasStarted, pluralise } from "@/shared/lib/format";
-import { useToast } from "@/shared/toast/useToast";
+import { formatEventDate, pluralise } from "@/shared/lib/format";
 import { BookingTicket } from "../components/BookingTicket";
-import { useCancelBooking, useMyBookings } from "../hooks/useBookings";
-import type { Booking } from "../schemas";
-import { getErrorMessage } from "@/shared/lib/errors";
+import { useMyBookingsPage } from "../hooks/useMyBookingsPage";
 
 export function MyBookingsPage() {
-  const { notify } = useToast();
-  const { data: bookings, isPending, isError, error, refetch } = useMyBookings();
-  const cancelBooking = useCancelBooking();
-  const [pendingCancel, setPendingCancel] = useState<Booking | null>(null);
-
-  const confirmCancel = async (booking: Booking) => {
-    try {
-      await cancelBooking.mutateAsync(booking.id);
-      notify(`Cancelled. ${pluralise(booking.tickets, "seat")} went back on sale.`, "success");
-    } catch (failure) {
-      notify(getErrorMessage(failure, "Couldn't cancel the booking."), "error");
-    } finally {
-      setPendingCancel(null);
-    }
-  };
-
-  const isUpcoming = (booking: Booking) => booking.status === "confirmed" && !hasStarted(booking.event.starts_at);
-  const upcoming = (bookings ?? []).filter(isUpcoming);
-  const history = (bookings ?? []).filter((booking) => !isUpcoming(booking));
+  const {
+    data: bookings,
+    isPending,
+    isError,
+    error,
+    refetch,
+    cancelBooking,
+    pendingCancel,
+    setPendingCancel,
+    confirmCancel,
+    upcoming,
+    history,
+  } = useMyBookingsPage();
 
   return (
     <div className="space-y-8">
       <header>
         <h1 className="text-4xl font-extrabold sm:text-5xl">My bookings</h1>
-        <p className="mt-2 text-muted">Every ticket you've booked, with a Cancel button while there's still time.</p>
+        <p className="mt-2 text-muted">
+          Every ticket you've booked, with a Cancel button while there's still
+          time.
+        </p>
       </header>
 
       {isPending && (
-        <div className="flex justify-center py-16" role="status" aria-label="Loading bookings">
+        <div
+          className="flex justify-center py-16"
+          role="status"
+          aria-label="Loading bookings"
+        >
           <Spinner className="size-8 text-ultraviolet" />
         </div>
       )}
@@ -68,7 +65,11 @@ export function MyBookingsPage() {
             Upcoming
           </h2>
           {upcoming.map((booking) => (
-            <BookingTicket key={booking.id} booking={booking} onCancel={setPendingCancel} />
+            <BookingTicket
+              key={booking.id}
+              booking={booking}
+              onCancel={setPendingCancel}
+            />
           ))}
         </section>
       )}
@@ -76,7 +77,7 @@ export function MyBookingsPage() {
       {history.length > 0 && (
         <section aria-labelledby="history-heading" className="space-y-5">
           <h2 id="history-heading" className="text-2xl font-bold">
-            Past and cancelled
+            Past and rejected
           </h2>
           {history.map((booking) => (
             <BookingTicket key={booking.id} booking={booking} />
@@ -85,16 +86,26 @@ export function MyBookingsPage() {
       )}
 
       {pendingCancel && (
-        <Modal open title="Cancel this booking?" onClose={() => setPendingCancel(null)}>
+        <Modal
+          open
+          title="Cancel this booking?"
+          onClose={() => setPendingCancel(null)}
+        >
           <p className="text-muted">
-            {pluralise(pendingCancel.tickets, "ticket")} for <strong className="text-ink">{pendingCancel.event.name}</strong>{" "}
-            on {formatEventDate(pendingCancel.event.starts_at)} will go back on sale. This can't be undone.
+            {pluralise(pendingCancel.tickets, "ticket")} for{" "}
+            <strong className="text-ink">{pendingCancel.event.name}</strong> on{" "}
+            {formatEventDate(pendingCancel.event.starts_at)} will go back on
+            sale. This can't be undone.
           </p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setPendingCancel(null)}>
               Keep booking
             </Button>
-            <Button variant="danger" onClick={() => confirmCancel(pendingCancel)} loading={cancelBooking.isPending}>
+            <Button
+              variant="danger"
+              onClick={() => confirmCancel(pendingCancel)}
+              loading={cancelBooking.isPending}
+            >
               Cancel booking
             </Button>
           </div>

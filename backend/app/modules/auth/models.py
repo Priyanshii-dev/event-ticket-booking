@@ -12,9 +12,9 @@ from app.core.clock import utcnow
 from app.core.database import Base, UTCDateTime, enum_column
 
 
-class Role(enum.StrEnum):
-    USER = "user"
-    ADMIN = "admin"
+class Role(enum.IntEnum):
+    USER = 1
+    ADMIN = 2
 
 
 class User(Base):

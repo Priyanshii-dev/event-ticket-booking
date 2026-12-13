@@ -1,18 +1,16 @@
-"""Application settings, read once from environment variables."""
-
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import dotenv_values
+
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_DATABASE_URL = f"sqlite:///{(BACKEND_DIR / 'ticket_booking.db').as_posix()}"
-DEV_JWT_SECRET = "dev-only-secret-change-me-before-deploying-0123456789"
+ENV_FILE = BACKEND_DIR / ".env"
 
 
-def _as_bool(raw: str | None, default: bool) -> bool:
-    return default if raw is None else raw.strip().lower() in {"1", "true", "yes", "on"}
+def _as_bool(raw: str | None) -> bool:
+    return raw is not None and raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _normalise_database_url(url: str) -> str:
@@ -23,35 +21,51 @@ def _normalise_database_url(url: str) -> str:
     return url
 
 
+def _require(env: dict[str, str | None], name: str) -> str:
+    raw = env.get(name)
+    if raw is None or not raw.strip():
+        raise ValueError(f"{name} must be set.")
+    return raw.strip()
+
+
+def _optional(env: dict[str, str | None], name: str) -> str | None:
+    raw = env.get(name)
+    return raw.strip() if raw and raw.strip() else None
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
-    """Immutable configuration. Defaults give a zero-setup local run on SQLite."""
+    """Immutable configuration loaded explicitly from the .env file."""
 
-    database_url: str = DEFAULT_DATABASE_URL
-    jwt_secret: str = DEV_JWT_SECRET
-    jwt_algorithm: str = "HS256"
-    access_token_minutes: int = 60 * 12
-    cors_origins: tuple[str, ...] = ("http://localhost:5173", "http://127.0.0.1:5173")
-    admin_email: str | None = "admin@example.com"
-    admin_password: str | None = "Admin@12345"
-    admin_name: str = "Box Office Admin"
-    seed_demo_data: bool = True
+    jwt_secret: str
+    database_url: str
+    jwt_algorithm: str
+    access_token_minutes: int
+    cors_origins: tuple[str, ...]
+    admin_email: str | None
+    admin_password: str | None
+    admin_name: str
+    seed_demo_data: bool
 
     @classmethod
     def from_env(cls) -> Settings:
-        defaults = cls()
-        origins = os.getenv("CORS_ORIGINS")
+        env = dotenv_values(ENV_FILE)
+        jwt_secret = _require(env, "JWT_SECRET")
+        database_url = _normalise_database_url(_require(env, "DATABASE_URL"))
+        jwt_algorithm = _require(env, "JWT_ALGORITHM")
+        access_token_minutes = int(_require(env, "ACCESS_TOKEN_MINUTES"))
+        origins = env.get("CORS_ORIGINS")
+        admin_name = _require(env, "ADMIN_NAME")
         return cls(
-            database_url=_normalise_database_url(os.getenv("DATABASE_URL", defaults.database_url)),
-            jwt_secret=os.getenv("JWT_SECRET", defaults.jwt_secret),
-            access_token_minutes=int(
-                os.getenv("ACCESS_TOKEN_MINUTES", defaults.access_token_minutes)
-            ),
+            jwt_secret=jwt_secret,
+            database_url=database_url,
+            jwt_algorithm=jwt_algorithm,
+            access_token_minutes=access_token_minutes,
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip())
             if origins
-            else defaults.cors_origins,
-            admin_email=os.getenv("ADMIN_EMAIL", defaults.admin_email) or None,
-            admin_password=os.getenv("ADMIN_PASSWORD", defaults.admin_password) or None,
-            admin_name=os.getenv("ADMIN_NAME", defaults.admin_name),
-            seed_demo_data=_as_bool(os.getenv("SEED_DEMO_DATA"), defaults.seed_demo_data),
+            else (),
+            admin_email=_optional(env, "ADMIN_EMAIL"),
+            admin_password=_optional(env, "ADMIN_PASSWORD"),
+            admin_name=admin_name,
+            seed_demo_data=_as_bool(env.get("SEED_DEMO_DATA")),
         )

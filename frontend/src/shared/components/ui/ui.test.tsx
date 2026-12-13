@@ -32,6 +32,20 @@ describe("Button", () => {
 });
 
 describe("Input and Select", () => {
+  it("toggles password visibility accessibly", async () => {
+    render(<Input label="Password" type="password" />);
+
+    const input = screen.getByLabelText("Password");
+    expect(input).toHaveAttribute("type", "password");
+
+    await userEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(input).toHaveAttribute("type", "text");
+    expect(screen.getByRole("button", { name: "Hide password" })).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(input).toHaveAttribute("type", "password");
+  });
+
   it("links the label, hint and error to the control", () => {
     const { rerender } = render(<Input label="Name" hint="As on your ID" />);
     const input = screen.getByLabelText("Name");

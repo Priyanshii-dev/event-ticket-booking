@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { CategoryTag } from "@/features/events/components/CategoryTag";
-import type { EventItem } from "@/features/events/schemas";
+import type { EventItem } from "@/features/events/events.types";
 import { Button, Modal, Stepper } from "@/shared/components/ui";
 import { formatEventDate, formatPrice, pluralise } from "@/shared/lib/format";
 import { useToast } from "@/shared/toast/useToast";
 import { useBookEvent } from "../hooks/useBookings";
-import { ticketCountSchema, type Booking } from "../schemas";
+import { ticketCountSchema } from "../bookings.schema";
+import type { Booking } from "../bookings.types";
 import { BookingTicket } from "./BookingTicket";
 import { getErrorMessage } from "@/shared/lib/errors";
 
@@ -50,7 +51,7 @@ export function BookingModal({ event, onClose }: BookingModalProps) {
             <Button variant="secondary" onClick={onClose}>
               Keep browsing
             </Button>
-            <Button onClick={() => navigate("/bookings")}>View my bookings</Button>
+            <Button onClick={() => void navigate({ to: "/bookings" })}>View my bookings</Button>
           </div>
         </div>
       ) : (

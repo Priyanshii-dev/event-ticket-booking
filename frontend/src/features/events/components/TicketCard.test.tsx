@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { EventItem } from "../schemas";
+import type { EventItem } from "../events.types";
 import { TicketCard } from "./TicketCard";
 
 const event = (overrides: Partial<EventItem> = {}): EventItem => ({

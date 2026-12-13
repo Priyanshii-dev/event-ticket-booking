@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addSeatsSchema, eventCreateSchema, eventFiltersSchema, type EventFilterInput } from "./schemas";
+import {
+  addSeatsSchema,
+  eventCreateSchema,
+  eventFiltersSchema,
+  eventSchema,
+} from "./events.schema";
+import type { EventFilterInput } from "./events.types";
 
 const filters = (overrides: Partial<EventFilterInput> = {}): EventFilterInput => ({
   q: "",
@@ -27,6 +33,26 @@ const validEvent = {
   ticket_price: "1250.50",
   seats_available: "120",
 };
+
+const eventResponse = {
+  id: 1,
+  code: "RAGA-2027",
+  name: "Raga Nights",
+  venue: "Riverfront",
+  category: "concert",
+  starts_at: new Date().toISOString(),
+  ticket_price: 1250.5,
+  seats_available: 120,
+  has_started: false,
+  is_sold_out: false,
+};
+
+describe("eventSchema", () => {
+  it("uses the shared event-code validation for API responses", () => {
+    expect(eventSchema.safeParse(eventResponse).success).toBe(true);
+    expect(eventSchema.safeParse({ ...eventResponse, code: "bad code" }).success).toBe(false);
+  });
+});
 
 describe("eventFiltersSchema", () => {
   it("turns empty inputs into an upcoming-only query", () => {

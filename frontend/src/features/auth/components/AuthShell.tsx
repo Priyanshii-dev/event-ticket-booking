@@ -1,12 +1,5 @@
-import type { ReactNode } from "react";
 import { Ticket } from "lucide-react";
-
-interface AuthShellProps {
-  title: string;
-  subtitle: string;
-  children: ReactNode;
-  footer: ReactNode;
-}
+import type { AuthShellProps } from "../auth.types";
 
 export function AuthShell({ title, subtitle, children, footer }: AuthShellProps) {
   return (

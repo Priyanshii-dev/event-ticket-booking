@@ -1,35 +1,15 @@
-import { useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Link } from "@tanstack/react-router";
 import { Button, Input } from "@/shared/components/ui";
-import { useZodForm } from "@/shared/hooks/useZodForm";
 import { AuthShell } from "../components/AuthShell";
-import { useAuth } from "../hooks/useAuth";
-import { loginSchema } from "../schemas";
-import { getErrorMessage } from "@/shared/lib/errors";
+import { useLoginForm } from "../hooks/useLoginForm";
 
 export function LoginPage() {
-  const { user, login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [submitError, setSubmitError] = useState<string>();
-  const [submitting, setSubmitting] = useState(false);
-  const { values, errors, setValue, handleSubmit } = useZodForm(loginSchema, { email: "", password: "" });
-
-  const destination = (location.state as { from?: string } | null)?.from ?? "/";
-  if (user) return <Navigate to={destination} replace />;
-
-  const onValid = handleSubmit(async (data) => {
-    setSubmitting(true);
-    setSubmitError(undefined);
-    try {
-      await login(data);
-      navigate(destination, { replace: true });
-    } catch (failure) {
-      setSubmitError(getErrorMessage(failure, "Couldn't log you in."));
-    } finally {
-      setSubmitting(false);
-    }
-  });
+  const {
+    register: registerField,
+    formState: { errors, isSubmitting },
+    submitError,
+    onSubmit,
+  } = useLoginForm();
 
   return (
     <AuthShell
@@ -44,15 +24,15 @@ export function LoginPage() {
         </>
       }
     >
-      <form onSubmit={onValid} noValidate className="space-y-5">
-        <Input label="Email" type="email" autoComplete="email" value={values.email} error={errors.email} onChange={(e) => setValue("email", e.target.value)} />
-        <Input label="Password" type="password" autoComplete="current-password" value={values.password} error={errors.password} onChange={(e) => setValue("password", e.target.value)} />
+      <form onSubmit={onSubmit} noValidate className="space-y-5">
+        <Input label="Email" type="email" autoComplete="email" error={errors.email?.message} {...registerField("email")} />
+        <Input label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...registerField("password")} />
         {submitError && (
           <p role="alert" className="field-error">
             {submitError}
           </p>
         )}
-        <Button type="submit" block loading={submitting}>
+        <Button type="submit" block loading={isSubmitting}>
           Log in
         </Button>
       </form>

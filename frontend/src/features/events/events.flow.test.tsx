@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { createFakeApi, inDays, type FakeApi } from "@/test/fakeApi";
 import { renderApp } from "@/test/render";
@@ -111,9 +111,24 @@ describe("searching and filtering", () => {
     await user.type(screen.getByLabelText("Max price (₹)"), "200");
     await waitFor(() => expect(screen.queryByText("Dear Soon")).not.toBeInTheDocument());
 
-    const day = (offset: number) => inDays(offset).slice(0, 10);
-    fireEvent.change(screen.getByLabelText("From date"), { target: { value: day(1) } });
-    fireEvent.change(screen.getByLabelText("To date"), { target: { value: day(10) } });
+    const pickDate = async (label: string, offsetDays: number) => {
+      const target = new Date(inDays(offsetDays));
+      const now = new Date();
+      await user.click(screen.getByRole("button", { name: new RegExp(`^${label}`) }));
+      const monthsAhead =
+        (target.getFullYear() - now.getFullYear()) * 12 + (target.getMonth() - now.getMonth());
+      for (let i = 0; i < monthsAhead; i += 1) {
+        await user.click(screen.getByRole("button", { name: "Next month" }));
+      }
+      await user.click(
+        screen.getByRole("button", {
+          name: new Intl.DateTimeFormat("en-US", { dateStyle: "full" }).format(target),
+        }),
+      );
+    };
+
+    await pickDate("From date", 1);
+    await pickDate("To date", 10);
     await waitFor(() => expect(screen.queryByText("Cheap Far")).not.toBeInTheDocument());
     expect(screen.getByText("Cheap Soon")).toBeInTheDocument();
 

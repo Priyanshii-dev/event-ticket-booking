@@ -2,10 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Providers } from "@/app/Providers";
-import type { EventItem } from "@/features/events";
 import { createFakeApi, inDays, type FakeApi } from "@/test/fakeApi";
 import { renderApp } from "@/test/render";
+import { REJECTED_STATUS } from "@/shared/constant/constants";
 import { BookingModal } from "./components/BookingModal";
+import type { EventItem } from "../events/events.types";
 
 function signedIn(api: FakeApi) {
   const user = api.addUser();
@@ -112,7 +113,7 @@ describe("my bookings", () => {
     const dropped = api.addEvent({ name: "Dropped Fest" });
     api.addBooking(owner, future, { tickets: 2 });
     api.addBooking(owner, past);
-    api.addBooking(owner, dropped, { status: "cancelled", cancelled_at: new Date().toISOString() });
+    api.addBooking(owner, dropped, { status: REJECTED_STATUS, cancelled_at: new Date().toISOString() });
     return { future };
   }
 
@@ -122,8 +123,8 @@ describe("my bookings", () => {
     renderApp("/bookings");
 
     expect(await screen.findByRole("heading", { name: "Upcoming" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Past and cancelled" })).toBeInTheDocument();
-    expect(screen.getByText("CANCELLED")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Past and rejected" })).toBeInTheDocument();
+    expect(screen.getByText("REJECTED")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
   });
 
@@ -179,7 +180,7 @@ describe("my bookings", () => {
     expect(await screen.findByText("No bookings yet")).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Find an event" }));
 
-    expect(await screen.findByRole("heading", { name: "What's on" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Make it a night to remember/i })).toBeInTheDocument();
   });
 
   it("shows a spinner, then recovers from a failed load", async () => {

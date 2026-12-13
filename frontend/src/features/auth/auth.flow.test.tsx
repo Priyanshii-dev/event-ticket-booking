@@ -1,8 +1,9 @@
-import { screen, waitFor } from "@testing-library/react";
-import { renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { renderHook, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { createFakeApi } from "@/test/fakeApi";
 import { renderApp } from "@/test/render";
+import { useAuthStore } from "@/stores/auth-store";
+import { ADMIN_ROLE, USER_ROLE } from "../../shared/constant/constants";
 import { useAuth } from "./hooks/useAuth";
 
 describe("signing in", () => {
@@ -12,25 +13,25 @@ describe("signing in", () => {
     api.addEvent({ name: "Raga Nights" });
     const { user } = renderApp("/login");
 
-    await user.type(screen.getByLabelText("Email"), "ASHA@example.com");
+    await user.type(await screen.findByLabelText("Email"), "ASHA@example.com");
     await user.type(screen.getByLabelText("Password"), "Password123");
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
-    expect(await screen.findByRole("heading", { name: "What's on" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Make it a night to remember/i })).toBeInTheDocument();
     expect(screen.getByText("Asha Patel")).toBeInTheDocument();
     expect(await screen.findByText("Raga Nights")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /log out/i }));
 
     expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
-    expect(localStorage.getItem("admit.token")).toBeNull();
+    expect(useAuthStore.getState().accessToken).toBeNull();
   });
 
   it("explains every empty field before calling the server", async () => {
     const api = createFakeApi();
     const { user } = renderApp("/login");
 
-    await user.click(screen.getByRole("button", { name: "Log in" }));
+    await user.click(await screen.findByRole("button", { name: "Log in" }));
 
     expect(await screen.findByText("Enter a valid email address.")).toBeInTheDocument();
     expect(screen.getByText("Enter your password.")).toBeInTheDocument();
@@ -42,7 +43,7 @@ describe("signing in", () => {
     api.addUser();
     const { user } = renderApp("/login");
 
-    await user.type(screen.getByLabelText("Email"), "asha@example.com");
+    await user.type(await screen.findByLabelText("Email"), "asha@example.com");
     await user.type(screen.getByLabelText("Password"), "wrong-password");
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
@@ -55,7 +56,7 @@ describe("signing in", () => {
     api.networkErrorOnce("POST /api/auth/login");
     const { user } = renderApp("/login");
 
-    await user.type(screen.getByLabelText("Email"), "asha@example.com");
+    await user.type(await screen.findByLabelText("Email"), "asha@example.com");
     await user.type(screen.getByLabelText("Password"), "Password123");
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
@@ -68,7 +69,7 @@ describe("signing in", () => {
     const { user } = renderApp("/bookings");
 
     expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Email"), "asha@example.com");
+    await user.type(await screen.findByLabelText("Email"), "asha@example.com");
     await user.type(screen.getByLabelText("Password"), "Password123");
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
@@ -81,13 +82,13 @@ describe("creating an account", () => {
     createFakeApi();
     const { user } = renderApp("/register");
 
-    await user.type(screen.getByLabelText("Full name"), "New Person");
+    await user.type(await screen.findByLabelText("Full name"), "New Person");
     await user.type(screen.getByLabelText("Email"), "new@example.com");
     await user.type(screen.getByLabelText("Password"), "Sup3rSecret!");
     await user.type(screen.getByLabelText("Confirm password"), "Sup3rSecret!");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    expect(await screen.findByRole("heading", { name: "What's on" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Make it a night to remember/i })).toBeInTheDocument();
     expect(screen.getByText("New Person")).toBeInTheDocument();
   });
 
@@ -95,7 +96,7 @@ describe("creating an account", () => {
     createFakeApi();
     const { user } = renderApp("/register");
 
-    await user.type(screen.getByLabelText("Full name"), "New Person");
+    await user.type(await screen.findByLabelText("Full name"), "New Person");
     await user.type(screen.getByLabelText("Email"), "new@example.com");
     await user.type(screen.getByLabelText("Password"), "short");
     await user.type(screen.getByLabelText("Confirm password"), "different");
@@ -114,7 +115,7 @@ describe("creating an account", () => {
     api.addUser({ email: "taken@example.com" });
     const { user } = renderApp("/register");
 
-    await user.type(screen.getByLabelText("Full name"), "Someone");
+    await user.type(await screen.findByLabelText("Full name"), "Someone");
     await user.type(screen.getByLabelText("Email"), "taken@example.com");
     await user.type(screen.getByLabelText("Password"), "Sup3rSecret!");
     await user.type(screen.getByLabelText("Confirm password"), "Sup3rSecret!");
@@ -128,7 +129,7 @@ describe("creating an account", () => {
     api.networkErrorOnce("POST /api/auth/register");
     const { user } = renderApp("/register");
 
-    await user.type(screen.getByLabelText("Full name"), "Someone");
+    await user.type(await screen.findByLabelText("Full name"), "Someone");
     await user.type(screen.getByLabelText("Email"), "someone@example.com");
     await user.type(screen.getByLabelText("Password"), "Sup3rSecret!");
     await user.type(screen.getByLabelText("Confirm password"), "Sup3rSecret!");
@@ -141,7 +142,7 @@ describe("creating an account", () => {
     createFakeApi();
     const { user } = renderApp("/register");
 
-    await user.click(screen.getByRole("link", { name: "Log in" }));
+    await user.click(await screen.findByRole("link", { name: "Log in" }));
     expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Create an account" }));
@@ -155,7 +156,7 @@ describe("route guards and sessions", () => {
     api.signIn(api.addUser());
 
     renderApp("/login");
-    expect(await screen.findByRole("heading", { name: "What's on" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Make it a night to remember/i })).toBeInTheDocument();
   });
 
   it("redirects a signed-in visitor on /register to the events page", async () => {
@@ -164,22 +165,22 @@ describe("route guards and sessions", () => {
 
     renderApp("/register");
 
-    expect(await screen.findByRole("heading", { name: "What's on" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Make it a night to remember/i })).toBeInTheDocument();
   });
 
   it("sends regular users away from /admin and hides the admin link", async () => {
     const api = createFakeApi();
-    api.signIn(api.addUser({ role: "user" }));
+    api.signIn(api.addUser({ role: USER_ROLE }));
 
     renderApp("/admin");
 
-    expect(await screen.findByRole("heading", { name: "What's on" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Make it a night to remember/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /admin/i })).not.toBeInTheDocument();
   });
 
   it("shows the admin link to admins", async () => {
     const api = createFakeApi();
-    api.signIn(api.addUser({ role: "admin" }));
+    api.signIn(api.addUser({ role: ADMIN_ROLE }));
 
     renderApp("/");
 
@@ -193,7 +194,7 @@ describe("route guards and sessions", () => {
     renderApp("/");
 
     expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
-    await waitFor(() => expect(localStorage.getItem("admit.token")).toBeNull());
+    await waitFor(() => expect(useAuthStore.getState().accessToken).toBeNull());
   });
 
   it("signs out when a request fails with 401 mid-session", async () => {
@@ -201,7 +202,7 @@ describe("route guards and sessions", () => {
     api.signIn(api.addUser());
     api.addEvent();
     const { user } = renderApp("/");
-    await screen.findByRole("heading", { name: "What's on" });
+    await screen.findByRole("heading", { name: /Make it a night to remember/i });
 
     api.failOnce("GET /api/bookings/me", 401, "Authentication required. Please log in again.");
     await user.click(screen.getByRole("link", { name: /my bookings/i }));
@@ -217,7 +218,55 @@ describe("route guards and sessions", () => {
     expect(screen.getByRole("link", { name: "Back to events" })).toHaveAttribute("href", "/");
   });
 
-  it("refuses to use useAuth outside its provider", () => {
-    expect(() => renderHook(() => useAuth())).toThrow("useAuth must be used inside <AuthProvider>.");
+  it("reads auth state from the store without a provider", () => {
+    const { result } = renderHook(() => useAuth());
+
+    expect(result.current).toEqual({ user: null, isAdmin: false, isAuthenticated: false });
+  });
+
+  it("shows the route error fallback when /me fails with a server error", async () => {
+    const api = createFakeApi();
+    api.signIn(api.addUser());
+    api.failOnce("GET /api/auth/me", 500, "Database offline.");
+
+    renderApp("/");
+
+    expect(await screen.findByRole("heading", { name: "Couldn't open this page" })).toBeInTheDocument();
+    expect(screen.getByText("Database offline.")).toBeInTheDocument();
+  });
+
+  it("warns once when localStorage throws during auth persistence", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const getSpy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const removeSpy = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    try {
+      useAuthStore.persist.rehydrate();
+      useAuthStore.persist.clearStorage();
+      expect(warn).toHaveBeenCalledWith("Auth state couldn't be persisted to local storage.");
+    } finally {
+      getSpy.mockRestore();
+      removeSpy.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it("redirects an unauthenticated visitor from /admin to /login", async () => {
+    createFakeApi();
+    renderApp("/admin");
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+  });
+
+  it("rehydrates an existing persisted session from localStorage", () => {
+    localStorage.setItem(
+      "admit.auth",
+      JSON.stringify({ state: { accessToken: "persisted-token", user: null }, version: 0 }),
+    );
+    useAuthStore.persist.rehydrate();
+    expect(useAuthStore.getState().accessToken).toBe("persisted-token");
   });
 });

@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { toDateTimeLocal } from "@/shared/lib/format";
 import { createFakeApi, inDays, type FakeApi } from "@/test/fakeApi";
 import { renderApp } from "@/test/render";
+import { ADMIN_ROLE } from "@/shared/constant/constants";
 
 function signedInAdmin(api: FakeApi) {
-  api.signIn(api.addUser({ role: "admin", name: "Box Office" }));
+  api.signIn(api.addUser({ role: ADMIN_ROLE, name: "Box Office" }));
 }
 
 const dialog = () => within(screen.getByRole("dialog"));
@@ -23,6 +24,70 @@ describe("the event table", () => {
     expect(await screen.findByText("Open Show")).toBeInTheDocument();
     expect(screen.getByText("Sold out")).toBeInTheDocument();
     expect(screen.getByText("Started")).toBeInTheDocument();
+  });
+
+  it("sorts events by name, date, and available seats in both directions", async () => {
+    const api = createFakeApi();
+    signedInAdmin(api);
+    api.addEvent({ name: "Zeta", starts_at: inDays(1), ticket_price: 20, seats_available: 2 });
+    api.addEvent({ name: "Alpha", starts_at: inDays(2), ticket_price: 300, seats_available: 100 });
+    api.addEvent({ name: "Middle", starts_at: inDays(3), ticket_price: 100, seats_available: 10 });
+    const { user } = renderApp("/admin");
+
+    const eventNames = () => screen.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0]!.querySelector("p")?.textContent);
+    await screen.findByText("Zeta");
+
+    await user.click(screen.getByRole("button", { name: "Sort by Event ascending" }));
+    expect(eventNames()).toEqual(["Alpha", "Middle", "Zeta"]);
+    expect(screen.getByRole("columnheader", { name: /Event/ })).toHaveAttribute("aria-sort", "ascending");
+    await user.click(screen.getByRole("button", { name: "Sort by Event descending" }));
+    expect(eventNames()).toEqual(["Zeta", "Middle", "Alpha"]);
+
+    await user.click(screen.getByRole("button", { name: "Sort by When ascending" }));
+    expect(eventNames()).toEqual(["Zeta", "Alpha", "Middle"]);
+    await user.click(screen.getByRole("button", { name: "Sort by When descending" }));
+    expect(eventNames()).toEqual(["Middle", "Alpha", "Zeta"]);
+
+    await user.click(screen.getByRole("button", { name: "Sort by Price ascending" }));
+    expect(eventNames()).toEqual(["Zeta", "Middle", "Alpha"]);
+    await user.click(screen.getByRole("button", { name: "Sort by Price descending" }));
+    expect(eventNames()).toEqual(["Alpha", "Middle", "Zeta"]);
+
+    await user.click(screen.getByRole("button", { name: "Sort by Seats ascending" }));
+    expect(eventNames()).toEqual(["Zeta", "Middle", "Alpha"]);
+    await user.click(screen.getByRole("button", { name: "Sort by Seats descending" }));
+    expect(eventNames()).toEqual(["Alpha", "Middle", "Zeta"]);
+  });
+
+  it("filters events by category through the event search API", async () => {
+    const api = createFakeApi();
+    signedInAdmin(api);
+    api.addEvent({ name: "Stage Night", category: "theatre" });
+    api.addEvent({ name: "Electric Night", category: "concert" });
+    const { user } = renderApp("/admin");
+
+    await screen.findByText("Stage Night");
+    await user.click(screen.getByRole("button", { name: "Theatre" }));
+
+    expect(await screen.findByText("Stage Night")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(api.requests.at(-1)?.query.get("category")).toBe("theatre");
+      expect(screen.queryByText("Electric Night")).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Concert" }));
+    await waitFor(() => {
+      expect(api.requests.at(-1)?.query.get("category")).toBe("concert");
+      expect(screen.getByText("Electric Night")).toBeInTheDocument();
+      expect(screen.queryByText("Stage Night")).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+    await waitFor(() => {
+      expect(api.requests.at(-1)?.query.has("category")).toBe(false);
+      expect(screen.getByText("Stage Night")).toBeInTheDocument();
+      expect(screen.getByText("Electric Night")).toBeInTheDocument();
+    });
   });
 
   it("shows a spinner, an empty state, and an error with a retry", async () => {
@@ -244,5 +309,24 @@ describe("deleting an event", () => {
 
     expect(await screen.findByText("Could not delete.")).toBeInTheDocument();
     expect(api.events).toHaveLength(1);
+  });
+
+  it("filters events by category chip and toggles back to all", async () => {
+    const api = createFakeApi();
+    signedInAdmin(api);
+    api.addEvent({ name: "Raga Nights", category: "concert" });
+    const { user } = renderApp("/admin");
+
+    await screen.findByText("Raga Nights");
+    await user.click(screen.getByRole("button", { name: "Sports" }));
+    expect(await screen.findByText("No events in this category")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Sports" }));
+    expect(await screen.findByText("Raga Nights")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Concert" }));
+    expect(await screen.findByText("Raga Nights")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "All" }));
+    expect(await screen.findByText("Raga Nights")).toBeInTheDocument();
   });
 });

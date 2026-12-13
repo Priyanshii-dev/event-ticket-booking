@@ -1,19 +1,27 @@
 import { vi } from "vitest";
-import { tokenStorage } from "@/shared/api/client";
+import { CATEGORIES, type Category } from "@/features/events/constants";
+import {
+  ADMIN_ROLE,
+  CONFIRMED_STATUS,
+  REJECTED_STATUS,
+  USER_ROLE,
+  type Role,
+  type BookingStatus,
+} from "@/shared/constant/constants";
+import { useAuthStore } from "@/stores/auth-store";
 
 /**
  * An in-memory stand-in for the FastAPI backend, installed as `fetch`. It follows the same
  * contract (paths, status codes, error messages), so flow tests exercise the real UI code.
  */
-type Role = "user" | "admin";
 interface UserRow { id: number; name: string; email: string; password: string; role: Role }
 interface EventRow {
-  id: number; code: string; name: string; venue: string; category: string;
+  id: number; code: string; name: string; venue: string; category: Category;
   starts_at: string; ticket_price: number; seats_available: number;
 }
 interface BookingRow {
   id: number; user_id: number; event_id: number; tickets: number; unit_price: number;
-  total_price: number; status: "confirmed" | "cancelled"; booked_at: string; cancelled_at: string | null;
+  total_price: number; status: BookingStatus; booked_at: string; cancelled_at: string | null;
 }
 interface Override {
   key: string;
@@ -54,7 +62,7 @@ export function createFakeApi() {
       status: booking.status,
       booked_at: booking.booked_at,
       cancelled_at: booking.cancelled_at,
-      can_cancel: booking.status === "confirmed" && Date.parse(event.starts_at) > Date.now(),
+      can_cancel: booking.status === CONFIRMED_STATUS && Date.parse(event.starts_at) > Date.now(),
     };
   };
   const session = (user: UserRow) => ({ access_token: `token-${user.id}`, token_type: "bearer", user: publicUser(user) });
@@ -71,7 +79,7 @@ export function createFakeApi() {
 
     if (method === "POST" && path === "/api/auth/register") {
       if (users.some((u) => u.email === body.email.toLowerCase())) return fail(409, "An account with this email already exists.");
-      const user: UserRow = { id: nextId++, name: body.name, email: body.email.toLowerCase(), password: body.password, role: "user" };
+      const user: UserRow = { id: nextId++, name: body.name, email: body.email.toLowerCase(), password: body.password, role: USER_ROLE };
       users.push(user);
       return reply(201, session(user));
     }
@@ -83,7 +91,7 @@ export function createFakeApi() {
     const token = new Headers(init?.headers).get("Authorization")?.replace("Bearer ", "");
     const actor = users.find((u) => `token-${u.id}` === token);
     if (!actor) return fail(401, "Authentication required. Please log in again.");
-    const adminOnly = () => (actor.role === "admin" ? null : fail(403, "Only administrators can do this."));
+    const adminOnly = () => (actor.role === ADMIN_ROLE ? null : fail(403, "Only administrators can do this."));
 
     if (path === "/api/auth/me") return reply(200, publicUser(actor));
 
@@ -146,7 +154,7 @@ export function createFakeApi() {
         const booking: BookingRow = {
           id: nextId++, user_id: actor.id, event_id: event.id, tickets: body.tickets,
           unit_price: event.ticket_price, total_price: event.ticket_price * body.tickets,
-          status: "confirmed", booked_at: new Date().toISOString(), cancelled_at: null,
+          status: CONFIRMED_STATUS, booked_at: new Date().toISOString(), cancelled_at: null,
         };
         bookings.push(booking);
         return reply(201, publicBooking(booking));
@@ -163,7 +171,7 @@ export function createFakeApi() {
       if (!booking) return fail(404, "Booking not found.");
       const event = events.find((e) => e.id === booking.event_id)!;
       event.seats_available += booking.tickets;
-      booking.status = "cancelled";
+      booking.status = REJECTED_STATUS;
       booking.cancelled_at = new Date().toISOString();
       return reply(200, publicBooking(booking));
     }
@@ -177,14 +185,14 @@ export function createFakeApi() {
     events,
     bookings,
     addUser(overrides: Partial<UserRow> = {}): UserRow {
-      const user: UserRow = { id: nextId++, name: "Asha Patel", email: "asha@example.com", password: "Password123", role: "user", ...overrides };
+      const user: UserRow = { id: nextId++, name: "Asha Patel", email: "asha@example.com", password: "Password123", role: USER_ROLE, ...overrides };
       users.push(user);
       return user;
     },
     addEvent(overrides: Partial<EventRow> = {}): EventRow {
       const id = nextId++;
       const event: EventRow = {
-        id, code: `EVT-${id}`, name: `Event ${id}`, venue: "Test Arena", category: "concert",
+        id, code: `EVT-${id}`, name: `Event ${id}`, venue: "Test Arena", category: CATEGORIES[0].value,
         starts_at: inDays(7), ticket_price: 500, seats_available: 100, ...overrides,
       };
       events.push(event);
@@ -193,7 +201,7 @@ export function createFakeApi() {
     addBooking(user: UserRow, event: EventRow, overrides: Partial<BookingRow> = {}): BookingRow {
       const booking: BookingRow = {
         id: nextId++, user_id: user.id, event_id: event.id, tickets: 2, unit_price: event.ticket_price,
-        total_price: event.ticket_price * 2, status: "confirmed", booked_at: new Date().toISOString(),
+        total_price: event.ticket_price * 2, status: CONFIRMED_STATUS, booked_at: new Date().toISOString(),
         cancelled_at: null, ...overrides,
       };
       bookings.push(booking);
@@ -201,7 +209,7 @@ export function createFakeApi() {
     },
     /** Pretend this user already logged in on an earlier visit. */
     signIn(user: UserRow) {
-      tokenStorage.set(`token-${user.id}`);
+      useAuthStore.getState().setAccessToken(`token-${user.id}`);
     },
     /** Answer the next request starting with "METHOD /path" with an error. */
     failOnce(key: string, status: number, detail: string) {

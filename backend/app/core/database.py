@@ -58,11 +58,11 @@ def build_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, expire_on_commit=False)
 
 
-def enum_column(enum_cls: type[enum.StrEnum]) -> SAEnum:
-    """Store enums as plain strings: portable, and adding a value needs no migration."""
+def enum_column(enum_cls: type[enum.Enum]) -> SAEnum:
+    """Store enum values in a portable column."""
     return SAEnum(
         enum_cls,
         native_enum=False,
         length=20,
-        values_callable=lambda members: [member.value for member in members],
+        values_callable=lambda members: [str(member.value) for member in members],
     )

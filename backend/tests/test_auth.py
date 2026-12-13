@@ -17,14 +17,14 @@ class TestRegister:
         assert body["token_type"] == "bearer"
         assert body["access_token"]
         assert body["user"]["email"] == "asha@example.com"
-        assert body["user"]["role"] == "user"
+        assert body["user"]["role"] == 1
         assert "password" not in body["user"] and "password_hash" not in body["user"]
 
     def test_ignores_attempts_to_self_assign_the_admin_role(self, client):
         response = client.post("/api/auth/register", json={**VALID_USER, "role": "admin"})
 
         assert response.status_code == 201
-        assert response.json()["user"]["role"] == "user"
+        assert response.json()["user"]["role"] == 1
 
     def test_rejects_a_duplicate_email_regardless_of_case(self, client):
         client.post("/api/auth/register", json=VALID_USER)
@@ -108,7 +108,20 @@ class TestCurrentUser:
         assert response.status_code == 401
 
     def test_rejects_a_token_signed_with_another_secret(self, client, user):
-        forged = create_access_token(user.id, Settings(jwt_secret="x" * 48))
+        forged = create_access_token(
+            user.id,
+            Settings(
+                jwt_secret="x" * 48,
+                database_url="sqlite://",
+                jwt_algorithm="HS256",
+                access_token_minutes=720,
+                cors_origins=("http://localhost:5173",),
+                admin_email=None,
+                admin_password=None,
+                admin_name="Test Admin",
+                seed_demo_data=False,
+            ),
+        )
 
         response = client.get("/api/auth/me", headers={"Authorization": f"Bearer {forged}"})
 
@@ -116,7 +129,18 @@ class TestCurrentUser:
 
     def test_rejects_an_expired_token(self, client, user):
         expired = create_access_token(
-            user.id, Settings(jwt_secret="x" * 48, access_token_minutes=-5)
+            user.id,
+            Settings(
+                jwt_secret="x" * 48,
+                database_url="sqlite://",
+                jwt_algorithm="HS256",
+                access_token_minutes=-5,
+                cors_origins=("http://localhost:5173",),
+                admin_email=None,
+                admin_password=None,
+                admin_name="Test Admin",
+                seed_demo_data=False,
+            ),
         )
 
         response = client.get("/api/auth/me", headers={"Authorization": f"Bearer {expired}"})

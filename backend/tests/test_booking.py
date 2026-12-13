@@ -27,7 +27,7 @@ class TestSuccessfulBooking:
 
         assert response.status_code == 201
         booking = response.json()
-        assert booking["status"] == "confirmed"
+        assert booking["status"] == 3
         assert booking["tickets"] == 3
         assert booking["unit_price"] == 499.5
         assert booking["total_price"] == 1498.5

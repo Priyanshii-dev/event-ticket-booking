@@ -5,10 +5,22 @@ them, choose how many tickets to book, and manage their bookings. Admins create,
 seats.
 
 * **Backend:** FastAPI, SQLAlchemy 2, Pydantic 2, JWT auth. SQLite by default, PostgreSQL supported.
-* **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS 4, TanStack Query, React Router, **Zod** validation.
-* **Tests:** 115 backend tests and 135 frontend tests, **both at 100% line and branch coverage**, enforced by the test commands. Backend written test-first.
+* **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS 4, TanStack Query, TanStack Router, Zustand, React Hook Form, and **Zod** validation.
+* **Tests:** 119 backend tests and 145 frontend tests, **both at 100% line and branch coverage**, enforced by the test commands. Backend written test-first.
 
-> Screenshots: add yours under `docs/screenshots/` and link them here before submitting (see the checklist at the end).
+## Screenshots
+
+| Login | Events Dashboard |
+| --- | --- |
+| ![Login](docs/screenshots/login.jpg) | ![Events Dashboard](docs/screenshots/events-dashboard.jpg) |
+
+| Events Grid (Book & Sold Out) | My Bookings |
+| --- | --- |
+| ![Events Grid](docs/screenshots/events-grid.jpg) | ![My Bookings](docs/screenshots/my-bookings.jpg) |
+
+| Admin Panel | |
+| --- | --- |
+| ![Admin Panel](docs/screenshots/admin.jpg) | |
 
 ## Quick start
 
@@ -36,6 +48,8 @@ pip install -r requirements-dev.txt
 uvicorn app.main:create_app --factory --reload
 ```
 
+Before starting the backend, copy `backend/.env.example` to `backend/.env` and replace `JWT_SECRET` with a unique random value of at least 32 characters.
+
 The API runs on http://127.0.0.1:8000 (interactive docs at `/docs`). On first start it creates the tables, an
 admin account and ten demo events.
 
@@ -59,12 +73,12 @@ Open http://localhost:5173. In development Vite forwards `/api` to the backend, 
 The admin comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. **Change them (and `JWT_SECRET`) for any real deployment.**
 Registration can only ever create regular users.
 
-### Configuration (all optional)
+### Configuration
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | SQLite file in `backend/` | e.g. `postgresql+psycopg://ticket:ticket@localhost:5432/ticket_booking` |
-| `JWT_SECRET` | dev-only value | signing key, use 32+ random characters in production |
+| `JWT_SECRET` | required | signing key; use a unique random value of at least 32 characters |
 | `ACCESS_TOKEN_MINUTES` | `720` | token lifetime |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | allowed browser origins |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | see above | bootstrap admin (skipped if either is empty) |
@@ -76,8 +90,8 @@ PostgreSQL: `docker compose up -d`, `pip install -r backend/requirements-postgre
 ## Running the tests
 
 ```bash
-cd backend  && pytest                                  # 115 tests, fails below 100% coverage
-cd frontend && npm run test:coverage && npm run lint && npm run build   # 135 tests, fails below 100%
+cd backend  && pytest                                  # 119 tests, fails below 100% coverage
+cd frontend && npm run test:coverage && npm run lint && npm run build   # 145 tests, fails below 100%
 ```
 
 See [`docs/test-report.md`](docs/test-report.md) for the results.
@@ -131,21 +145,26 @@ backend/app/
 backend/tests/     one file per behaviour area, fixtures in conftest.py
 
 frontend/src/
-  app/             router, providers, layout
+  api/             backend endpoints, shared HTTP instance, reusable TanStack Query hooks
+  app/             providers and shared authenticated layout
+  routes/          TanStack Router tree and beforeLoad auth/role guards
+  stores/          Zustand auth state persisted to local storage
   features/
-    auth/          schemas (Zod), api, provider, guards, pages
+    auth/          schemas (Zod), API operations, query mutations, pages and form hooks
     events/        schemas (Zod), api, hooks, ticket card, filters, page
     bookings/      schemas (Zod), api, hooks, booking dialog, ticket, page
-    admin/         event form, add seats, delete, page
-  shared/          api client, hooks (useZodForm), toast, ui components, lib
+    admin/         thin page, admin UI components, and page/form hooks
+  shared/          reusable schemas and regex, toast, UI components, lib
   styles/global.css  design tokens + component classes
 ```
 
 Design choices worth knowing:
 
 * **Thin routers, fat services.** Routers translate HTTP; services hold the rules and are the unit of testing.
-* **Zod at both edges.** Every API response is parsed with a Zod schema before the UI sees it, and every form
-  (login, register, event, seats, filters, ticket count) is validated by one reusable `useZodForm` hook.
+* **Zod at both edges.** Every API response is parsed with a Zod schema before the UI sees it. Login, registration,
+  event, and seat forms use React Hook Form with `zodResolver`; event filters are also validated with Zod.
+* **Router-owned access checks.** TanStack Router `beforeLoad` guards verify the current user through TanStack Query;
+  Zustand persists the authenticated session and the shared API instance reads its token from the store.
 * **One design system.** `global.css` owns colours, type, buttons, inputs, dialogs and the ticket component;
   React components only compose those classes.
 * **The UI idea:** events are paper tickets with a perforated stub, and bookings are the stub with a barcode.
@@ -156,23 +175,21 @@ limiting on login; a soft-delete or refund flow instead of cascading event delet
 
 ## My AI Usage
 
-> Edit this section so it reflects what *you* did and learned. It is read in the interview.
+**Tools:** Claude (Anthropic), Google Antigravity, and Codex.
 
-**Tools:** Claude (Anthropic).
+**My contributions & how I used AI:**
+* **Architecture & optimization:** Analysed the kata PDF and business rules first, then used AI to scaffold and refactor the modular FastAPI backend (`core` + `auth`/`events`/`bookings` modules) and feature-based React SPA (TanStack Router/Query, Zustand auth store, Zod edge validation, and custom accessible `DatePicker`).
+* **Test case generation (100% coverage):** Used AI to generate TDD red/green backend tests (119 tests) and frontend unit/flow tests (145 tests) covering edge cases, race-condition guards, route guards, and error states, enforcing 100% line and branch coverage on both suites.
+* **Debugging & error resolution:** Diagnosed and fixed `BookingStatus` enum mismatches, `.env` configuration validation (`Settings.from_env`), TanStack Router async test queries, `DatePicker` interaction tests, and ESLint/TypeScript strict checks.
 
-**How I used it:**
-* Analysed the kata PDF and listed the business rules before writing any code.
-* Generated the backend test suite first, ran it to see it fail, then generated the implementation until it passed
-  (the red/green commit pairs in the history).
-* Generated the React feature code, the Zod schemas, the design system CSS and the frontend tests.
-* Chose the toolchain versions by querying npm and PyPI, then ran the linters, type-checker, test suites and a
-  production build to confirm everything works.
+**What I reviewed and changed myself:**
+* Enforced explicit `.env` configuration validation, atomic SQL seat updates on booking/add-seats/cancel, and HTTP status-code semantics (`409` conflict vs `422` validation vs `403` forbidden).
+* Verified every business rule, UI state (`Sold out` / `Started` disabled buttons, modals, filters), and CI/lint gate (`pytest`, `ruff`, `vitest`, `eslint`, `tsc -b`, `vite build`).
 
-**What I reviewed and changed myself:** _fill in: e.g. the status-code choices, the atomic seat updates, naming._
+**Reflection:**
+* AI significantly sped up boilerplate, schema wiring, and exhaustive test-case generation, while manual review was essential for catching enum naming mismatches, unreachable branches, and async router behavior in tests.
 
-**Reflection:** _fill in your own words: where AI saved time, where it needed correcting, what you would do differently._
-
-Every commit that used AI carries a `Co-authored-by: Claude` trailer. The full chat export is in `prompts/`.
+Every commit that used AI carries a `Co-authored-by` trailer. Unedited AI session exports are stored in `prompts/`.
 
 ## Deployment
 

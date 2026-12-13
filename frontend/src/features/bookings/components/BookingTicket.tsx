@@ -5,7 +5,8 @@ import { CategoryTag } from "@/features/events/components/CategoryTag";
 import { Button } from "@/shared/components/ui";
 import { cn } from "@/shared/lib/cn";
 import { formatEventDate, formatFullDate, formatPrice, hasStarted, pluralise } from "@/shared/lib/format";
-import type { Booking } from "../schemas";
+import type { Booking } from "../bookings.types";
+import { REJECTED_STATUS } from "@/shared/constant/constants";
 
 interface BookingTicketProps {
   booking: Booking;
@@ -20,7 +21,7 @@ export const bookingRef = (id: number) => `ADM-${String(id).padStart(6, "0")}`;
 
 export function BookingTicket({ booking, onCancel, stacked = false, tearing = false }: BookingTicketProps) {
   const { event } = booking;
-  const cancelled = booking.status === "cancelled";
+  const cancelled = booking.status === REJECTED_STATUS;
   const canCancel = booking.can_cancel && !hasStarted(event.starts_at);
 
   return (
@@ -35,7 +36,7 @@ export function BookingTicket({ booking, onCancel, stacked = false, tearing = fa
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CategoryTag category={event.category} />
             {cancelled ? (
-              <span className="stamp">CANCELLED</span>
+              <span className="stamp">REJECTED</span>
             ) : (
               <span className="rounded-full bg-mint/20 px-2.5 py-1 text-xs font-bold">Confirmed</span>
             )}

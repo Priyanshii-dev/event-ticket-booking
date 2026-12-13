@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ticketCountSchema } from "./schemas";
+import { ticketCountSchema } from "./bookings.schema";
 
 describe("ticketCountSchema", () => {
   const schema = ticketCountSchema(5);

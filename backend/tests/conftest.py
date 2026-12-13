@@ -18,8 +18,12 @@ from app.modules.events.models import Category, Event
 TEST_SETTINGS = Settings(
     database_url="sqlite://",
     jwt_secret="test-secret-test-secret-test-secret-0123456789",
+    jwt_algorithm="HS256",
+    access_token_minutes=720,
+    cors_origins=("http://localhost:5173",),
     admin_email=None,
     admin_password=None,
+    admin_name="Test Admin",
     seed_demo_data=False,
 )
 

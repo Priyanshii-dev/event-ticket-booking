@@ -14,9 +14,10 @@ from app.core.database import Base, UTCDateTime, enum_column
 from app.modules.events.models import Event
 
 
-class BookingStatus(enum.StrEnum):
-    CONFIRMED = "confirmed"
-    CANCELLED = "cancelled"
+class BookingStatus(enum.IntEnum):
+    PENDING = 1
+    CANCELLED = 2
+    CONFIRMED = 3
 
 
 class Booking(Base):

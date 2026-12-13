@@ -32,7 +32,7 @@ def test_owner_cancels_and_the_tickets_return_to_the_event(client, user_headers,
 
     assert response.status_code == 200
     cancelled = response.json()
-    assert cancelled["status"] == "cancelled"
+    assert cancelled["status"] == 2
     assert cancelled["cancelled_at"]
     assert cancelled["can_cancel"] is False
     assert seats_left(client, user_headers, event.id) == 10
@@ -44,7 +44,7 @@ def test_cancelled_bookings_stay_in_my_history(client, user_headers, make_event)
     cancel(client, user_headers, booking["id"])
 
     mine = client.get("/api/bookings/me", headers=user_headers).json()
-    assert [b["status"] for b in mine] == ["cancelled"]
+    assert [b["status"] for b in mine] == [2]
 
 
 def test_a_booking_cannot_be_cancelled_twice_and_seats_are_returned_once(
@@ -86,7 +86,7 @@ def test_cannot_cancel_once_the_event_has_started(client, db, user_headers, make
     assert response.status_code == 409
     assert "already started" in response.json()["detail"]
     mine = client.get("/api/bookings/me", headers=user_headers).json()
-    assert mine[0]["status"] == "confirmed"
+    assert mine[0]["status"] == 3
     assert mine[0]["can_cancel"] is False
 
 

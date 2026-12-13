@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginSchema, registerSchema } from "./schemas";
+import { loginSchema, registerSchema } from "./auth.schema";
 
 const registration = { name: "Asha Patel", email: "asha@example.com", password: "Sup3rSecret!", confirmPassword: "Sup3rSecret!" };
 

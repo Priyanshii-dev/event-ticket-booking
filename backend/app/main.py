@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import Settings
 from app.core.database import Base, build_engine, build_session_factory
 from app.core.errors import register_exception_handlers
+from app.migrations import migrate_legacy_enum_values
 from app.modules import register_modules
 from app.seed import seed_database
 
@@ -22,6 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         Base.metadata.create_all(engine)
+        migrate_legacy_enum_values(engine)
         with session_factory() as session:
             seed_database(session, settings)
         yield

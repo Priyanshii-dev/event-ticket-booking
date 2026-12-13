@@ -11,8 +11,12 @@ from app.seed import seed_database
 SEEDING = Settings(
     database_url="sqlite://",
     jwt_secret="test-secret-test-secret-test-secret-0123456789",
+    jwt_algorithm="HS256",
+    access_token_minutes=720,
+    cors_origins=("http://localhost:5173",),
     admin_email="boss@example.com",
     admin_password="Sup3rAdmin!",
+    admin_name="Boss",
     seed_demo_data=True,
 )
 
@@ -23,7 +27,7 @@ def test_startup_creates_a_working_admin_and_upcoming_demo_events():
             "/api/auth/login", json={"email": "boss@example.com", "password": "Sup3rAdmin!"}
         )
         assert login.status_code == 200
-        assert login.json()["user"]["role"] == "admin"
+        assert login.json()["user"]["role"] == 2
 
         headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
         events = client.get("/api/events", headers=headers).json()

@@ -3,7 +3,7 @@ import { CalendarClock, MapPin } from "lucide-react";
 import { Button } from "@/shared/components/ui";
 import { formatEventDate, formatPrice, hasStarted, pluralise, timeUntil } from "@/shared/lib/format";
 import { LOW_SEATS_THRESHOLD, categoryMeta } from "../constants";
-import type { EventItem } from "../schemas";
+import type { EventItem } from "../events.types";
 import { CategoryTag } from "./CategoryTag";
 
 interface TicketCardProps {

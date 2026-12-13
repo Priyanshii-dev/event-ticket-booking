@@ -3,6 +3,7 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/shared/components/ui";
 import { Button } from "@/shared/components/ui";
 import { CATEGORIES } from "../constants";
+import { DatePicker } from "./DatePicker";
 import type { useEventFilters } from "../hooks/useEventFilters";
 
 type FilterState = ReturnType<typeof useEventFilters>;
@@ -12,7 +13,16 @@ export function EventFilters({ filters, setFilter, reset, isFiltered, error }: E
   const [showMore, setShowMore] = useState(false);
 
   return (
-    <section aria-label="Search and filter events" className="panel space-y-4">
+    <section aria-labelledby="event-search-heading" className="panel space-y-4 !p-4 sm:!p-5">
+      <div>
+        <h2 id="event-search-heading" className="scroll-mt-24 text-xl font-bold">
+          Find your event
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Search by name or venue, or browse by category.
+        </p>
+      </div>
+
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
@@ -51,8 +61,8 @@ export function EventFilters({ filters, setFilter, reset, isFiltered, error }: E
 
       {showMore && (
         <div className="grid gap-4 border-t border-dashed border-ink/20 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Input type="date" label="From date" value={filters.dateFrom} onChange={(e) => setFilter("dateFrom", e.target.value)} />
-          <Input type="date" label="To date" value={filters.dateTo} onChange={(e) => setFilter("dateTo", e.target.value)} />
+          <DatePicker label="From date" value={filters.dateFrom} onChange={(value) => setFilter("dateFrom", value)} />
+          <DatePicker label="To date" value={filters.dateTo} onChange={(value) => setFilter("dateTo", value)} />
           <Input type="number" min={0} inputMode="decimal" label="Min price (₹)" value={filters.minPrice} onChange={(e) => setFilter("minPrice", e.target.value)} />
           <Input type="number" min={0} inputMode="decimal" label="Max price (₹)" value={filters.maxPrice} onChange={(e) => setFilter("maxPrice", e.target.value)} />
           <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2">
